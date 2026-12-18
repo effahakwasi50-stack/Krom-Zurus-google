@@ -8,7 +8,7 @@ import urllib.parse
 
 from fpdf import FPDF
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 import streamlit as st
 
 # Compatibility shim for streamlit-drawable-canvas on newer Streamlit versions
@@ -132,6 +132,58 @@ ALL_SERVICES = [
     for service in group["services"]
 ]
 
+# Real portfolio / press photos (referenced directly from workspace assets)
+HERO_FEATURE_PHOTO = {
+    "path": "public/assets/aistudio/Gemini_Generated_Image_1ff0fa745ffdce1a__1__6e81973f.jpeg",
+    "badge": "Featured Craftsmanship",
+    "title": "Branded Apparel & Custom Ceramic Mugs",
+    "caption": "Signature Krom Zurus T-shirt & mug printing with vibrant CMYK color pop.",
+    "accent": COLOR_RED,
+}
+
+GALLERY_PHOTOS = [
+    {
+        "path": "public/assets/aistudio/Gemini_Generated_Image_1ff0fa745ffdce1a__4__9814805d.jpeg",
+        "badge": "Large-Format Printing",
+        "title": "Roll-Up Banners & Event Displays",
+        "caption": "Weather-ready roll-up stands, event backdrops, and sharp retail signage built to draw eyes.",
+        "accent": COLOR_CYAN,
+        "tint": "#EAF8FF",
+        "badge_bg": "#D5F2FF",
+        "badge_fg": "#0369A1",
+    },
+    {
+        "path": "public/assets/aistudio/Gemini_Generated_Image_1ff0fa745ffdce1a__3__50b28d63.jpeg",
+        "badge": "Souvenir Branding",
+        "title": "Personalized Photo & Gift Mugs",
+        "caption": "Full-wrap, photo-grade mug branding for birthdays, celebrations, and corporate gifting.",
+        "accent": COLOR_MAGENTA,
+        "tint": "#FDF0F7",
+        "badge_bg": "#FCE0EF",
+        "badge_fg": "#9D174D",
+    },
+    {
+        "path": "public/assets/aistudio/Gemini_Generated_Image_1ff0fa745ffdce1a__2__610494eb.jpeg",
+        "badge": "Bulk Book Production",
+        "title": "High-Volume Books & Manuals",
+        "caption": "Clean offset runs, precision guillotine trimming, and durable binding at our Essipon press.",
+        "accent": "#EAB308",
+        "tint": "#FEFCE8",
+        "badge_bg": "#FEF08A",
+        "badge_fg": "#854D0E",
+    },
+    {
+        "path": "public/assets/aistudio/Gemini_Generated_Image_1ff0fa745ffdce1a_c650a05c.jpeg",
+        "badge": "Publishing & Finishing",
+        "title": "Full-Color Book Publishing",
+        "caption": "Glossy laminated covers and crisp spine finishing for authors, ministries, and schools.",
+        "accent": COLOR_RED,
+        "tint": "#FFF1F2",
+        "badge_bg": "#FFE0E3",
+        "badge_fg": "#9F1239",
+    },
+]
+
 JOB_ROLES = [
     "Graphic Designer",
     "Machine Operator / Printer",
@@ -168,6 +220,35 @@ def load_logo_base64() -> Optional[tuple[str, str]]:
                         return base64.b64encode(raw).decode("ascii"), mime_type
                 except Exception:
                     continue
+    return None
+
+
+def load_asset_image_base64(rel_path: str, max_width: int = 960) -> Optional[str]:
+    """Load and optimize a showcase photo to base64 JPEG with safe fallback paths."""
+    base_dir = Path(__file__).resolve().parent if "__file__" in globals() else Path(".")
+    filename = Path(rel_path).name
+    candidates = [
+        base_dir / rel_path,
+        Path(rel_path),
+        base_dir / filename,
+        Path(filename),
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            try:
+                with Image.open(candidate) as img:
+                    img = ImageOps.exif_transpose(img).convert("RGB")
+                    if img.width > max_width:
+                        ratio = max_width / float(img.width)
+                        img = img.resize(
+                            (max_width, max(1, int(img.height * ratio))),
+                            Image.Resampling.LANCZOS,
+                        )
+                    buf = io.BytesIO()
+                    img.save(buf, format="JPEG", quality=85, optimize=True)
+                    return base64.b64encode(buf.getvalue()).decode("ascii")
+            except Exception:
+                continue
     return None
 
 
@@ -395,18 +476,31 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background-color: #F8F9FA;
+    background-color: #F6F8FB;
+    background-image:
+        radial-gradient(circle at 6% 2%, rgba(0, 174, 239, 0.10) 0%, transparent 34%),
+        radial-gradient(circle at 94% 4%, rgba(236, 0, 140, 0.10) 0%, transparent 34%),
+        radial-gradient(circle at 50% 14%, rgba(255, 242, 0, 0.10) 0%, transparent 40%);
 }
 
 .block-container {
-    max-width: 1180px;
-    padding-top: 1.5rem;
-    padding-bottom: 2.5rem;
+    max-width: 1200px;
+    padding-top: 1.75rem;
+    padding-bottom: 3rem;
+}
+
+/* Section Spacers */
+.kz-spacer-lg {
+    height: 2.2rem;
+}
+
+.kz-spacer-md {
+    height: 1.35rem;
 }
 
 /* CMYK Top Ribbon */
 .cmyk-bar {
-    height: 6px;
+    height: 7px;
     width: 100%;
     border-radius: 999px;
     background: linear-gradient(
@@ -416,17 +510,18 @@ html, body, [class*="css"] {
         #FFF200 50%, #FFF200 75%,
         #D92332 75%, #D92332 100%
     );
-    margin-bottom: 1.1rem;
+    margin-bottom: 1.35rem;
+    box-shadow: 0 3px 12px rgba(217, 35, 50, 0.15);
 }
 
 /* Dashboard Header */
 .kz-header-card {
-    background: #FFFFFF;
-    border-radius: 18px;
-    padding: 1.5rem 1.85rem;
-    box-shadow: 0 8px 28px rgba(31, 41, 51, 0.06);
-    border: 1px solid #ECEFF2;
-    margin-bottom: 1.25rem;
+    background: linear-gradient(135deg, #FFFFFF 0%, #FDFEFF 65%, #FFF8F9 100%);
+    border-radius: 20px;
+    padding: 1.65rem 2rem;
+    box-shadow: 0 10px 32px rgba(31, 41, 51, 0.07);
+    border: 1px solid #E6EBF0;
+    margin-bottom: 1.5rem;
 }
 
 .kz-header-flex {
@@ -440,30 +535,30 @@ html, body, [class*="css"] {
 .kz-brand-block {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: 1.35rem;
     flex-wrap: wrap;
 }
 
 .kz-logo-img {
-    max-height: 76px;
-    max-width: 210px;
+    max-height: 78px;
+    max-width: 215px;
     object-fit: contain;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 
 .kz-logo-fallback {
     display: inline-flex;
     align-items: baseline;
     gap: 0.25rem;
-    padding: 0.5rem 0.9rem;
+    padding: 0.55rem 0.95rem;
     background: #FFFFFF;
     border: 2px solid #F1F3F5;
-    border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .kz-logo-krom {
-    font-size: 1.85rem;
+    font-size: 1.9rem;
     font-weight: 800;
     color: #1F2933;
     letter-spacing: -0.04em;
@@ -471,7 +566,7 @@ html, body, [class*="css"] {
 }
 
 .kz-logo-zurus {
-    font-size: 1.85rem;
+    font-size: 1.9rem;
     font-weight: 800;
     color: #D92332;
     letter-spacing: 0.02em;
@@ -493,16 +588,16 @@ html, body, [class*="css"] {
 }
 
 .kz-welcome-title {
-    font-size: 1.45rem;
+    font-size: 1.5rem;
     font-weight: 800;
     color: #1F2933;
-    margin: 0 0 0.2rem 0;
+    margin: 0 0 0.22rem 0;
     line-height: 1.2;
 }
 
 .kz-tagline {
-    font-size: 0.96rem;
-    font-weight: 600;
+    font-size: 0.98rem;
+    font-weight: 700;
     color: #D92332;
     margin: 0;
 }
@@ -510,8 +605,8 @@ html, body, [class*="css"] {
 .kz-badge-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.85rem;
+    gap: 0.55rem;
+    margin-top: 0.9rem;
 }
 
 .kz-badge {
@@ -519,55 +614,57 @@ html, body, [class*="css"] {
     align-items: center;
     gap: 0.35rem;
     font-size: 0.8rem;
-    font-weight: 600;
+    font-weight: 700;
     color: #1F2933;
     background: #F8F9FA;
     border: 1px solid #E5E9EE;
-    padding: 0.36rem 0.78rem;
+    padding: 0.38rem 0.85rem;
     border-radius: 999px;
 }
 
 .kz-badge-red {
-    border-color: rgba(217, 35, 50, 0.28);
-    background: rgba(217, 35, 50, 0.06);
+    border-color: rgba(217, 35, 50, 0.30);
+    background: rgba(217, 35, 50, 0.08);
     color: #B41B28;
 }
 
 .kz-badge-cyan {
-    border-color: rgba(0, 174, 239, 0.35);
-    background: rgba(0, 174, 239, 0.07);
+    border-color: rgba(0, 174, 239, 0.38);
+    background: rgba(0, 174, 239, 0.09);
     color: #0077A8;
 }
 
 .kz-badge-green {
-    border-color: rgba(37, 211, 102, 0.38);
-    background: rgba(37, 211, 102, 0.09);
+    border-color: rgba(37, 211, 102, 0.40);
+    background: rgba(37, 211, 102, 0.11);
     color: #15803D;
 }
 
 /* Styled Navigation Tabs */
 .stTabs [data-baseweb="tab-list"] {
-    gap: 0.5rem;
+    gap: 0.65rem;
     background-color: #FFFFFF;
-    padding: 0.45rem;
-    border-radius: 14px;
-    border: 1px solid #E6E9ED;
-    box-shadow: 0 2px 10px rgba(31, 41, 51, 0.04);
+    padding: 0.5rem;
+    border-radius: 16px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 4px 16px rgba(31, 41, 51, 0.05);
+    margin-bottom: 0.85rem;
 }
 
 .stTabs [data-baseweb="tab"] {
-    height: 44px;
-    border-radius: 10px;
-    padding: 0 1.2rem;
+    height: 46px;
+    border-radius: 11px;
+    padding: 0 1.35rem;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.96rem;
     color: #4B5563;
     background-color: transparent;
 }
 
 .stTabs [aria-selected="true"] {
-    background-color: #D92332 !important;
+    background: linear-gradient(135deg, #D92332 0%, #B81826 100%) !important;
     color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(217, 35, 50, 0.28);
 }
 
 .stTabs [data-baseweb="tab-highlight"] {
@@ -577,92 +674,267 @@ html, body, [class*="css"] {
 /* General Cards */
 .kz-card {
     background: #FFFFFF;
-    border-radius: 16px;
-    padding: 1.5rem 1.65rem;
-    border: 1px solid #ECEFF2;
-    box-shadow: 0 4px 18px rgba(31, 41, 51, 0.045);
-    margin-bottom: 1.15rem;
+    border-radius: 18px;
+    padding: 1.7rem 1.85rem;
+    border: 1px solid #E6EBF0;
+    box-shadow: 0 8px 24px rgba(31, 41, 51, 0.05);
+    margin-bottom: 1.35rem;
 }
 
-.kz-hero-card {
-    background: linear-gradient(135deg, #FFFFFF 0%, #FFF7F8 100%);
-    border-left: 5px solid #D92332;
+/* Colorful Hero Banner */
+.kz-hero-panel {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F0F9FF 48%, #FFF1F5 100%);
+    border-radius: 22px;
+    padding: 2rem 2.1rem;
+    border: 1px solid #E2E8F0;
+    border-left: 6px solid #D92332;
+    box-shadow: 0 12px 32px rgba(31, 41, 51, 0.065);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
-.kz-section-heading {
-    font-size: 1.32rem;
+.kz-hero-pill {
+    display: inline-block;
+    background: linear-gradient(90deg, #D92332 0%, #EC008C 100%);
+    color: #FFFFFF;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+}
+
+.kz-hero-heading {
+    margin: 0 0 0.85rem 0;
+    font-size: 1.75rem;
     font-weight: 800;
     color: #1F2933;
-    margin: 0.35rem 0 0.85rem 0;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    line-height: 1.24;
 }
 
-.kz-accent-bar {
-    width: 36px;
-    height: 4px;
-    background: #D92332;
-    border-radius: 4px;
-    margin-bottom: 0.75rem;
+.kz-hero-copy {
+    margin: 0 0 1.4rem 0;
+    font-size: 1rem;
+    line-height: 1.75;
+    color: #3E4C59;
 }
 
-/* Service Cards */
-.kz-service-card {
+.kz-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 0.5rem;
+}
+
+.kz-stat-box {
     background: #FFFFFF;
-    border-radius: 15px;
-    padding: 1.25rem 1.3rem;
-    border: 1px solid #ECEFF2;
-    box-shadow: 0 4px 16px rgba(31, 41, 51, 0.04);
-    height: 100%;
-    margin-bottom: 0.85rem;
+    border-radius: 14px;
+    padding: 0.9rem 0.95rem;
+    border: 1px solid #E6EBF0;
+    box-shadow: 0 3px 10px rgba(31, 41, 51, 0.04);
 }
 
-.kz-service-title {
-    font-size: 1.05rem;
+.kz-stat-num {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 0.2rem;
+}
+
+.kz-stat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #52606D;
+}
+
+/* Featured Photo & Gallery Cards */
+.kz-hero-photo-card {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 0.9rem;
+    border: 2px solid transparent;
+    background-image: linear-gradient(#FFFFFF, #FFFFFF), linear-gradient(135deg, #00AEEF, #EC008C, #FFF200, #D92332);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow: 0 14px 34px rgba(31, 41, 51, 0.09);
+    height: 100%;
+}
+
+.kz-hero-photo-img {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    border-radius: 14px;
+    display: block;
+}
+
+.kz-gallery-card {
+    border-radius: 18px;
+    padding: 1.05rem;
+    border: 1px solid #E5E9F0;
+    box-shadow: 0 8px 24px rgba(31, 41, 51, 0.055);
+    margin-bottom: 1.2rem;
+    height: 100%;
+}
+
+.kz-gallery-img {
+    width: 100%;
+    height: 270px;
+    object-fit: cover;
+    border-radius: 13px;
+    display: block;
+    margin-bottom: 0.95rem;
+}
+
+.kz-photo-badge {
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.72rem;
+    border-radius: 999px;
+    margin-bottom: 0.45rem;
+}
+
+.kz-photo-title {
+    font-size: 1.08rem;
     font-weight: 800;
     color: #1F2933;
     margin: 0 0 0.3rem 0;
 }
 
-.kz-service-desc {
-    font-size: 0.85rem;
-    color: #52606D;
-    margin: 0 0 0.75rem 0;
-    line-height: 1.45;
+.kz-photo-caption {
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.55;
+    margin: 0;
 }
 
-.kz-service-list {
-    margin: 0;
-    padding-left: 1.15rem;
+/* Section Headings */
+.kz-section-header-wrap {
+    margin-bottom: 1.15rem;
+}
+
+.kz-section-kicker {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #D92332;
+    margin-bottom: 0.25rem;
+}
+
+.kz-section-heading {
+    font-size: 1.48rem;
+    font-weight: 800;
     color: #1F2933;
-    font-size: 0.92rem;
+    margin: 0 0 0.25rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.kz-section-sub {
+    font-size: 0.95rem;
+    color: #52606D;
+    margin: 0;
+}
+
+/* Colorful Service Cards */
+.kz-service-card {
+    border-radius: 18px;
+    padding: 1.55rem 1.5rem;
+    border: 1px solid #E5E9F0;
+    box-shadow: 0 8px 22px rgba(31, 41, 51, 0.05);
+    height: 100%;
+    margin-bottom: 1.1rem;
+}
+
+.kz-service-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 1.35rem;
+    margin-bottom: 0.8rem;
+}
+
+.kz-service-title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #1F2933;
+    margin: 0 0 0.35rem 0;
+}
+
+.kz-service-desc {
+    font-size: 0.88rem;
+    color: #52606D;
+    margin: 0 0 1rem 0;
+    line-height: 1.52;
+}
+
+.kz-service-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.kz-service-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(31, 41, 51, 0.08);
+    border-radius: 10px;
+    padding: 0.52rem 0.78rem;
+    font-size: 0.91rem;
     font-weight: 600;
-    line-height: 1.7;
+    color: #1F2933;
+}
+
+.kz-chip-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
 }
 
 /* Locations & Contact Cards */
 .kz-info-label {
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #D92332;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
 }
 
 .kz-info-title {
-    font-size: 1.08rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: #1F2933;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.55rem;
 }
 
 .kz-info-text {
-    font-size: 0.94rem;
+    font-size: 0.95rem;
     color: #3E4C59;
-    line-height: 1.6;
+    line-height: 1.7;
     margin: 0;
+}
+
+.kz-contact-banner {
+    background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 55%, #F0F9FF 100%);
+    border-radius: 20px;
+    padding: 1.85rem 2rem;
+    border: 1.5px solid rgba(37, 211, 102, 0.38);
+    box-shadow: 0 10px 28px rgba(37, 211, 102, 0.10);
 }
 
 /* WhatsApp Primary CTA Button */
@@ -671,24 +943,24 @@ html, body, [class*="css"] {
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
-    background-color: #25D366;
+    background: linear-gradient(135deg, #25D366 0%, #1DB954 100%);
     color: #FFFFFF !important;
     text-decoration: none !important;
     font-weight: 700;
     font-size: 1rem;
-    padding: 0.82rem 1.45rem;
-    border-radius: 12px;
-    box-shadow: 0 6px 18px rgba(37, 211, 102, 0.28);
-    transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    padding: 0.88rem 1.5rem;
+    border-radius: 13px;
+    box-shadow: 0 6px 18px rgba(37, 211, 102, 0.30);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
     width: 100%;
     text-align: center;
     box-sizing: border-box;
 }
 
 .wa-cta-btn:hover {
-    background-color: #1EBE5D;
+    filter: brightness(1.04);
     transform: translateY(-1px);
-    box-shadow: 0 8px 22px rgba(37, 211, 102, 0.36);
+    box-shadow: 0 9px 24px rgba(37, 211, 102, 0.38);
     color: #FFFFFF !important;
 }
 
@@ -730,12 +1002,12 @@ html, body, [class*="css"] {
 /* Footer */
 .kz-footer {
     text-align: center;
-    padding: 1.4rem 0.5rem 0.4rem 0.5rem;
-    margin-top: 2rem;
-    border-top: 1px solid #E4E8EC;
+    padding: 1.6rem 0.5rem 0.5rem 0.5rem;
+    margin-top: 2.5rem;
+    border-top: 1px solid #E2E8F0;
     color: #616E7C;
     font-size: 0.88rem;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 @media (max-width: 768px) {
@@ -745,10 +1017,23 @@ html, body, [class*="css"] {
         padding-right: 0.85rem;
     }
     .kz-header-card {
-        padding: 1.15rem 1.15rem;
+        padding: 1.2rem;
+    }
+    .kz-hero-panel {
+        padding: 1.35rem;
+    }
+    .kz-hero-heading {
+        font-size: 1.38rem;
+    }
+    .kz-stat-grid {
+        grid-template-columns: 1fr;
+    }
+    .kz-hero-photo-img,
+    .kz-gallery-img {
+        height: 220px;
     }
     .kz-welcome-title {
-        font-size: 1.2rem;
+        font-size: 1.22rem;
     }
     .kz-letter-paper {
         padding: 1.25rem 1.15rem;
@@ -824,80 +1109,220 @@ def render_dashboard_header() -> None:
 # TAB 1: HOME SECTION
 # =============================================================================
 def render_home_tab() -> None:
-    hero_html = clean_html(
-        f"""
-        <div class="kz-card kz-hero-card">
-            <div class="kz-accent-bar"></div>
-            <h2 style="margin:0 0 0.55rem 0; font-size:1.45rem; font-weight:800; color:#1F2933;">
-                Sekondi-Takoradi’s Trusted Printing Press, Publishing House &amp; Branding Partner
-            </h2>
-            <p style="margin:0; font-size:0.98rem; line-height:1.7; color:#3E4C59;">
-                Since 2004, <strong>{COMPANY_NAME}</strong> has delivered vibrant color accuracy, crisp finishing,
-                and dependable turnaround times for businesses, institutions, authors, churches, and families
-                across the Western Region and beyond. From sharp offset &amp; digital runs to custom apparel,
-                packaging, and full book publishing, we turn your ideas into print you can be proud of.
-            </p>
-        </div>
-        """
-    )
-    st.markdown(hero_html, unsafe_allow_html=True)
+    st.markdown('<div class="kz-spacer-md"></div>', unsafe_allow_html=True)
 
-    # Services Section
+    # 1. Vibrant Two-Column Hero Showcase
+    hero_col_left, hero_col_right = st.columns([1.25, 1.0], gap="large")
+
+    with hero_col_left:
+        hero_html = clean_html(
+            f"""
+            <div class="kz-hero-panel">
+                <div>
+                    <span class="kz-hero-pill">🎨 Full-Service Press &amp; Branding Studio</span>
+                    <h2 class="kz-hero-heading">
+                        Bold Color. Crisp Finishing.<br/>Built to Make Your Brand Stand Out.
+                    </h2>
+                    <p class="kz-hero-copy">
+                        Since 2004, <strong>{COMPANY_NAME}</strong> has been Sekondi-Takoradi’s trusted
+                        printing press, publishing house, and branding partner. From high-volume books and
+                        roll-up banners to custom mugs, T-shirts, and corporate stationery, we bring vibrant
+                        CMYK precision and fast turnaround to every project.
+                    </p>
+                </div>
+                <div class="kz-stat-grid">
+                    <div class="kz-stat-box" style="border-top: 3px solid #D92332;">
+                        <div class="kz-stat-num" style="color:#D92332;">20+ Years</div>
+                        <div class="kz-stat-label">Printing Since 2004</div>
+                    </div>
+                    <div class="kz-stat-box" style="border-top: 3px solid #00AEEF;">
+                        <div class="kz-stat-num" style="color:#0077A8;">15 Services</div>
+                        <div class="kz-stat-label">Print, Design &amp; Merch</div>
+                    </div>
+                    <div class="kz-stat-box" style="border-top: 3px solid #EC008C;">
+                        <div class="kz-stat-num" style="color:#BE185D;">2 Hubs</div>
+                        <div class="kz-stat-label">Essipon &amp; Takoradi</div>
+                    </div>
+                </div>
+            </div>
+            """
+        )
+        st.markdown(hero_html, unsafe_allow_html=True)
+
+    with hero_col_right:
+        hero_b64 = load_asset_image_base64(HERO_FEATURE_PHOTO["path"])
+        if hero_b64:
+            hero_img_block = (
+                f'<img src="data:image/jpeg;base64,{hero_b64}" '
+                f'alt="{html.escape(HERO_FEATURE_PHOTO["title"])}" class="kz-hero-photo-img" />'
+            )
+        else:
+            hero_img_block = (
+                '<div style="height:300px; border-radius:14px; background:linear-gradient(135deg,#00AEEF,#EC008C,#D92332); '
+                'display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-weight:800;">'
+                "Krom Zurus Showcase</div>"
+            )
+
+        hero_photo_html = clean_html(
+            f"""
+            <div class="kz-hero-photo-card">
+                {hero_img_block}
+                <div style="padding: 0.9rem 0.45rem 0.25rem 0.45rem;">
+                    <span class="kz-photo-badge" style="background:#FFE4E6; color:#B41B28;">
+                        ★ {html.escape(HERO_FEATURE_PHOTO["badge"])}
+                    </span>
+                    <div class="kz-photo-title">{html.escape(HERO_FEATURE_PHOTO["title"])}</div>
+                    <p class="kz-photo-caption">{html.escape(HERO_FEATURE_PHOTO["caption"])}</p>
+                </div>
+            </div>
+            """
+        )
+        st.markdown(hero_photo_html, unsafe_allow_html=True)
+
+    st.markdown('<div class="kz-spacer-lg"></div>', unsafe_allow_html=True)
+
+    # 2. Colorful Gallery Showcase of Real Work
     st.markdown(
-        '<div class="kz-section-heading">✨ Our Services</div>',
+        clean_html(
+            """
+            <div class="kz-section-header-wrap">
+                <div class="kz-section-kicker">Fresh Off Our Press</div>
+                <h3 class="kz-section-heading">📸 Our Work in Action</h3>
+                <p class="kz-section-sub">
+                    Explore real banners, custom souvenirs, branded apparel, and full-color books crafted at Krom Zurus.
+                </p>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
-    row1_cols = st.columns(3, gap="medium")
+    for row_start in (0, 2):
+        gal_cols = st.columns(2, gap="large")
+        for offset, col in enumerate(gal_cols):
+            photo = GALLERY_PHOTOS[row_start + offset]
+            img_b64 = load_asset_image_base64(photo["path"])
+            if img_b64:
+                img_tag = (
+                    f'<img src="data:image/jpeg;base64,{img_b64}" '
+                    f'alt="{html.escape(photo["title"])}" class="kz-gallery-img" />'
+                )
+            else:
+                img_tag = (
+                    f'<div style="height:270px; border-radius:13px; background:{photo["tint"]}; '
+                    f'display:flex; align-items:center; justify-content:center; color:{photo["badge_fg"]}; font-weight:700;">'
+                    f'{html.escape(photo["title"])}</div>'
+                )
+
+            gallery_card_html = clean_html(
+                f"""
+                <div class="kz-gallery-card" style="background: linear-gradient(180deg, #FFFFFF 0%, {photo['tint']} 100%); border-top: 5px solid {photo['accent']};">
+                    {img_tag}
+                    <span class="kz-photo-badge" style="background:{photo['badge_bg']}; color:{photo['badge_fg']};">
+                        {html.escape(photo['badge'])}
+                    </span>
+                    <div class="kz-photo-title">{html.escape(photo['title'])}</div>
+                    <p class="kz-photo-caption">{html.escape(photo['caption'])}</p>
+                </div>
+                """
+            )
+            with col:
+                st.markdown(gallery_card_html, unsafe_allow_html=True)
+        if row_start == 0:
+            st.markdown('<div class="kz-spacer-md"></div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="kz-spacer-lg"></div>', unsafe_allow_html=True)
+
+    # 3. Colorful Services Grid (5 Categories)
+    st.markdown(
+        clean_html(
+            """
+            <div class="kz-section-header-wrap">
+                <div class="kz-section-kicker">What We Print &amp; Brand</div>
+                <h3 class="kz-section-heading">✨ Our Services</h3>
+                <p class="kz-section-sub">
+                    Every category below can be ordered directly in the <strong>Place an Order</strong> tab.
+                </p>
+            </div>
+            """
+        ),
+        unsafe_allow_html=True,
+    )
+
+    service_themes = [
+        {"tint": "#ECF9FF", "icon_bg": "#D5F2FF", "border": COLOR_CYAN, "dot": COLOR_CYAN},
+        {"tint": "#FDF0F7", "icon_bg": "#FCE0EF", "border": COLOR_MAGENTA, "dot": COLOR_MAGENTA},
+        {"tint": "#FFF1F2", "icon_bg": "#FFE0E3", "border": COLOR_RED, "dot": COLOR_RED},
+        {"tint": "#FEFCE8", "icon_bg": "#FEF08A", "border": "#EAB308", "dot": "#EAB308"},
+        {"tint": "#F1F5F9", "icon_bg": "#E2E8F0", "border": COLOR_CHARCOAL, "dot": COLOR_CHARCOAL},
+    ]
+
+    row1_cols = st.columns(3, gap="large")
     for idx in range(3):
         group = SERVICE_CATEGORIES[idx]
-        items_html = "".join(
-            f"<li>{html.escape(item)}</li>" for item in group["services"]
+        theme = service_themes[idx]
+        chips_html = "".join(
+            f'<div class="kz-service-chip"><span class="kz-chip-dot" style="background:{theme["dot"]};"></span><span>{html.escape(item)}</span></div>'
+            for item in group["services"]
         )
         card_html = clean_html(
             f"""
-            <div class="kz-service-card" style="border-top: 4px solid {group['accent']};">
-                <div class="kz-service-title">{group['icon']} {html.escape(group['category'])}</div>
+            <div class="kz-service-card" style="background: linear-gradient(180deg, {theme['tint']} 0%, #FFFFFF 60%); border-top: 5px solid {theme['border']};">
+                <div class="kz-service-icon-pill" style="background:{theme['icon_bg']};">{group['icon']}</div>
+                <div class="kz-service-title">{html.escape(group['category'])}</div>
                 <p class="kz-service-desc">{html.escape(group['description'])}</p>
-                <ul class="kz-service-list">{items_html}</ul>
+                <div class="kz-service-chips">{chips_html}</div>
             </div>
             """
         )
         with row1_cols[idx]:
             st.markdown(card_html, unsafe_allow_html=True)
 
-    row2_cols = st.columns(2, gap="medium")
+    st.markdown('<div class="kz-spacer-md"></div>', unsafe_allow_html=True)
+
+    row2_cols = st.columns(2, gap="large")
     for idx, col in zip((3, 4), row2_cols):
         group = SERVICE_CATEGORIES[idx]
-        items_html = "".join(
-            f"<li>{html.escape(item)}</li>" for item in group["services"]
+        theme = service_themes[idx]
+        chips_html = "".join(
+            f'<div class="kz-service-chip"><span class="kz-chip-dot" style="background:{theme["dot"]};"></span><span>{html.escape(item)}</span></div>'
+            for item in group["services"]
         )
-        border_color = "#EAB308" if group["accent"] == COLOR_YELLOW else group["accent"]
         card_html = clean_html(
             f"""
-            <div class="kz-service-card" style="border-top: 4px solid {border_color};">
-                <div class="kz-service-title">{group['icon']} {html.escape(group['category'])}</div>
+            <div class="kz-service-card" style="background: linear-gradient(180deg, {theme['tint']} 0%, #FFFFFF 60%); border-top: 5px solid {theme['border']};">
+                <div class="kz-service-icon-pill" style="background:{theme['icon_bg']};">{group['icon']}</div>
+                <div class="kz-service-title">{html.escape(group['category'])}</div>
                 <p class="kz-service-desc">{html.escape(group['description'])}</p>
-                <ul class="kz-service-list">{items_html}</ul>
+                <div class="kz-service-chips">{chips_html}</div>
             </div>
             """
         )
         with col:
             st.markdown(card_html, unsafe_allow_html=True)
 
-    # Locations Card (Two side-by-side columns)
+    st.markdown('<div class="kz-spacer-lg"></div>', unsafe_allow_html=True)
+
+    # 4. Locations Card (Two side-by-side columns)
     st.markdown(
-        '<div class="kz-section-heading">📍 Our Locations</div>',
+        clean_html(
+            """
+            <div class="kz-section-header-wrap">
+                <div class="kz-section-kicker">Visit Us in Sekondi-Takoradi</div>
+                <h3 class="kz-section-heading">📍 Our Locations</h3>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
-    loc_col1, loc_col2 = st.columns(2, gap="medium")
+    loc_col1, loc_col2 = st.columns(2, gap="large")
     with loc_col1:
         st.markdown(
             clean_html(
                 f"""
-                <div class="kz-card" style="border-left: 4px solid #00AEEF; height: 100%;">
-                    <div class="kz-info-label">Production Hub &amp; Mailing</div>
+                <div class="kz-card" style="background: linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 70%); border-left: 5px solid #00AEEF; height: 100%;">
+                    <div class="kz-info-label" style="color:#0077A8;">Production Hub &amp; Mailing</div>
                     <div class="kz-info-title">🏭 Factory &amp; Mailing Address</div>
                     <p class="kz-info-text">
                         <strong>Physical Location:</strong> {FACTORY_ADDRESS}<br/>
@@ -913,8 +1338,8 @@ def render_home_tab() -> None:
         st.markdown(
             clean_html(
                 f"""
-                <div class="kz-card" style="border-left: 4px solid #EC008C; height: 100%;">
-                    <div class="kz-info-label">Walk-In Consultations &amp; Pickups</div>
+                <div class="kz-card" style="background: linear-gradient(135deg, #FDF2F8 0%, #FFFFFF 70%); border-left: 5px solid #EC008C; height: 100%;">
+                    <div class="kz-info-label" style="color:#BE185D;">Walk-In Consultations &amp; Pickups</div>
                     <div class="kz-info-title">🏢 Town Office</div>
                     <p class="kz-info-text">
                         <strong>Office Location:</strong> {OFFICE_ADDRESS}<br/>
@@ -926,9 +1351,18 @@ def render_home_tab() -> None:
             unsafe_allow_html=True,
         )
 
-    # Direct Contact & WhatsApp CTA Card
+    st.markdown('<div class="kz-spacer-lg"></div>', unsafe_allow_html=True)
+
+    # 5. Direct Contact & WhatsApp CTA Banner
     st.markdown(
-        '<div class="kz-section-heading">📞 Direct Contact &amp; WhatsApp Desk</div>',
+        clean_html(
+            """
+            <div class="kz-section-header-wrap">
+                <div class="kz-section-kicker">Fast Quotes &amp; Inquiries</div>
+                <h3 class="kz-section-heading">📞 Direct Contact &amp; WhatsApp Desk</h3>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -937,16 +1371,16 @@ def render_home_tab() -> None:
     )
     contact_html = clean_html(
         f"""
-        <div class="kz-card" style="border-left: 4px solid #25D366;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.25rem;">
+        <div class="kz-contact-banner">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.5rem;">
                 <div>
-                    <div class="kz-info-label">Reach Our Print &amp; Branding Team</div>
-                    <p class="kz-info-text" style="font-size:1rem;">
+                    <div class="kz-info-label" style="color:#15803D;">Reach Our Print &amp; Branding Team</div>
+                    <p class="kz-info-text" style="font-size:1.02rem;">
                         <strong>Phone / WhatsApp:</strong> {PRIMARY_PHONE_LOCAL} ({PRIMARY_PHONE_INTL}) &nbsp;/&nbsp; {SECONDARY_PHONE_LOCAL} ({SECONDARY_PHONE_INTL})<br/>
                         <strong>Email:</strong> <a href="mailto:{EMAIL_ADDRESS}" style="color:#D92332; font-weight:700; text-decoration:none;">{EMAIL_ADDRESS}</a>
                     </p>
                 </div>
-                <div style="min-width:250px;">
+                <div style="min-width:260px;">
                     <a href="{direct_wa}" target="_blank" rel="noopener noreferrer" class="wa-cta-btn">
                         💬 Chat with Us on WhatsApp
                     </a>
