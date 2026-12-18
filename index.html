@@ -1,18 +1,73 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Google AI Studio App</title>
-    <meta name="description" content="An application built with Google AI Studio." />
-    <meta property="og:title" content="My Google AI Studio App" />
-    <meta property="og:description" content="An application built with Google AI Studio." />
+    <title>Krom Zurus | Printing, Publishing &amp; Branding in Takoradi</title>
+    <meta
+      name="description"
+      content="Fast, neat & affordable printing press, book publishing, large-format banners, and custom branding in Sekondi-Takoradi, Ghana since 2004."
+    />
+    <meta name="theme-color" content="#D92332" />
+
+    <!-- OpenGraph & Twitter -->
+    <meta property="og:title" content="Krom Zurus | Printing, Publishing &amp; Branding in Takoradi" />
+    <meta
+      property="og:description"
+      content="Fast, neat & affordable printing press, book publishing, large-format banners, and custom branding in Sekondi-Takoradi, Ghana since 2004."
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Embedded CMYK Brand Favicon -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F2933'/%3E%3Crect x='8' y='8' width='12' height='8' rx='2' fill='%2300AEEF'/%3E%3Crect x='20' y='8' width='12' height='8' rx='2' fill='%23EC008C'/%3E%3Crect x='32' y='8' width='12' height='8' rx='2' fill='%23FFF200'/%3E%3Crect x='44' y='8' width='12' height='8' rx='2' fill='%23D92332'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='%23FFFFFF'%3EKZ%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- Domain-Native Typography: Outfit (Display) + Plus Jakarta Sans (Body) + Dancing Script (Signatures) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Local Business Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Krom Zurus",
+        "description": "Fast, Neat & Affordable Printing & Design Since 2004",
+        "foundingDate": "2004",
+        "email": "kromzurus@gmail.com",
+        "telephone": "+233244629051",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "N1 Highway, Essipon & Behind SSNIT Building",
+          "addressLocality": "Sekondi-Takoradi",
+          "addressRegion": "Western Region",
+          "addressCountry": "GH"
+        }
+      }
+    </script>
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="bg-[#FAFAFB] text-[#1F2933] antialiased selection:bg-[#D92332]/15 selection:text-[#B41B28]">
+    <div id="root">
+      <main style="max-width:960px;margin:64px auto;padding:0 24px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+        <div style="height:4px;width:120px;border-radius:999px;background:linear-gradient(90deg,#00AEEF 25%,#EC008C 25% 50%,#FFF200 50% 75%,#D92332 75%);margin-bottom:20px;"></div>
+        <h1 style="font-family:'Outfit',system-ui,sans-serif;font-size:2rem;font-weight:800;margin:0 0 8px;">Krom Zurus</h1>
+        <p style="color:#52606D;margin:0;">Fast, Neat &amp; Affordable Printing &amp; Design Since 2004 — Sekondi-Takoradi, Ghana.</p>
+      </main>
+    </div>
+    <noscript>
+      <div style="max-width:720px;margin:32px auto;padding:20px;border:1px solid #E2E8F0;border-radius:12px;background:#FFFFFF;font-family:sans-serif;">
+        <strong>JavaScript is required for interactive order building and PDF applications.</strong>
+        <p>Contact Krom Zurus directly on WhatsApp at +233 24 462 9051 or email kromzurus@gmail.com.</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
