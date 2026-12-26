@@ -105,6 +105,12 @@ export const ALL_SERVICES: string[] = SERVICE_CATEGORIES.flatMap(
   (group) => group.services
 );
 
+export const COMPANY_PROFILE_IMAGE = {
+  src: '/assets/aistudio/WhatsApp_Image_2026-12-26_at_5.34.49_PM_6f5a8eb6.jpeg',
+  alt: 'kromZURUS Company Profile — Best Agency for Your Printing & Publishing, signed by General Manager Kwadwo Osei Effah',
+  title: 'kromZURUS Company Profile',
+} as const;
+
 export const HERO_FEATURE_PHOTO: PressGalleryItem = {
   id: 'hero-apparel-mug',
   src: '/assets/aistudio/Gemini_Generated_Image_1ff0fa745ffdce1a__1__6e81973f.jpeg',

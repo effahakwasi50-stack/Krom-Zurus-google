@@ -3,26 +3,41 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
-import { TopNav } from './components/TopNav';
+import { useEffect, useState } from 'react';
+import { TopNav, type AppTab } from './components/TopNav';
 import { HeroAndShowcase } from './components/HeroAndShowcase';
-import { ServicesSection } from './components/ServicesSection';
 import { OrderBuilder } from './components/OrderBuilder';
 import { CareerPortal } from './components/CareerPortal';
 import { LocationsFooter } from './components/LocationsFooter';
 
+function parseHashTab(): AppTab {
+  const hash = window.location.hash.replace('#', '').toLowerCase();
+  if (hash === 'order' || hash === 'careers' || hash === 'home') {
+    return hash;
+  }
+  return 'home';
+}
+
 export default function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    typeof window !== 'undefined' ? parseHashTab() : 'home'
+  );
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
 
-  const handleNavigate = (sectionId: string) => {
-    if (sectionId === 'top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+  useEffect(() => {
+    const handleHashChange = () => {
+      setActiveTab(parseHashTab());
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const handleSelectTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    if (window.location.hash !== `#${tab}`) {
+      window.history.pushState(null, '', `#${tab}`);
     }
-    const target = document.getElementById(sectionId);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleToggleService = (serviceName: string) => {
@@ -35,27 +50,42 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFB] text-[#1F2933]">
-      <TopNav onNavigate={handleNavigate} />
+      <TopNav activeTab={activeTab} onSelectTab={handleSelectTab} />
 
       <main className="flex-1">
-        <HeroAndShowcase onOrderClick={() => handleNavigate('order')} />
+        {activeTab === 'home' && (
+          <div role="tabpanel" aria-label="Home">
+            <HeroAndShowcase onOrderClick={() => handleSelectTab('order')} />
+            <LocationsSectionOnly />
+          </div>
+        )}
 
-        <ServicesSection
-          selectedServices={selectedServices}
-          onToggleService={handleToggleService}
-          onJumpToOrder={() => handleNavigate('order')}
-        />
+        {activeTab === 'order' && (
+          <div role="tabpanel" aria-label="Order">
+            <OrderBuilder
+              selectedServices={selectedServices}
+              onToggleService={handleToggleService}
+              onClearServices={() => setSelectedServices([])}
+            />
+          </div>
+        )}
 
-        <OrderBuilder
-          selectedServices={selectedServices}
-          onToggleService={handleToggleService}
-          onClearServices={() => setSelectedServices([])}
-        />
-
-        <CareerPortal />
+        {activeTab === 'careers' && (
+          <div role="tabpanel" aria-label="Careers">
+            <CareerPortal />
+          </div>
+        )}
       </main>
 
-      <LocationsFooter />
+      <FooterBar />
     </div>
   );
+}
+
+function LocationsSectionOnly() {
+  return <LocationsFooter mode="locations" />;
+}
+
+function FooterBar() {
+  return <LocationsFooter mode="footer" />;
 }
